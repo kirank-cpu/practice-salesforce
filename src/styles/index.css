@@ -1,0 +1,7 @@
+/* Style entrypoint. Imported in cascade order — do not reorder. */
+@import './base.css';        /* design tokens, reset, buttons, icon */
+@import './auth.css';        /* login screen */
+@import './layout.css';      /* topbar, nav, workspace, page/record headers */
+@import './components.css';  /* cards, tables, panels, badges, modal, forms, kanban, path */
+@import './responsive.css';  /* breakpoints for the base layout */
+@import './features.css';    /* search, notifications, filter, wizard, files, spinner, iframe */

@@ -1,0 +1,13 @@
+# Agent scratch
+.agents/
+
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Test artifacts
+test-results/
+e2e-results/
+playwright-report/

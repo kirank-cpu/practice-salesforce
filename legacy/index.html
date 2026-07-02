@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Salesforce Automation Demo</title>
+<style>
+  :root{
+    --sf-blue:#0176d3; --sf-blue-dark:#014486; --sf-navy:#032d60;
+    --bg:#f3f3f3; --card:#fff; --line:#e5e5e5; --text:#181818;
+    --muted:#5c5c5c; --green:#2e844a; --amber:#fe9339; --red:#ba0517;
+    --shadow:0 2px 6px rgba(0,0,0,.12);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',-apple-system,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+  button{font-family:inherit;cursor:pointer}
+  input,select,textarea{font-family:inherit;font-size:14px}
+
+  /* Top bar */
+  .topbar{background:var(--sf-blue);color:#fff;display:flex;align-items:center;gap:16px;padding:8px 16px;position:sticky;top:0;z-index:50}
+  .logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px}
+  .logo .cloud{font-size:22px}
+  .global-search{flex:1;max-width:520px}
+  .global-search input{width:100%;padding:9px 14px;border:none;border-radius:20px;outline:none}
+  .topbar .spacer{flex:1}
+  .topbar .me{display:flex;align-items:center;gap:8px}
+  .avatar{width:32px;height:32px;border-radius:50%;background:var(--sf-navy);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+
+  /* Nav tabs */
+  .navtabs{background:#fff;border-bottom:1px solid var(--line);display:flex;padding:0 16px;box-shadow:var(--shadow);position:sticky;top:49px;z-index:40;overflow-x:auto}
+  .navtabs button{background:none;border:none;padding:14px 18px;font-size:14px;font-weight:600;color:var(--muted);border-bottom:3px solid transparent;white-space:nowrap}
+  .navtabs button.active{color:var(--sf-blue);border-bottom-color:var(--sf-blue)}
+  .navtabs button:hover{background:#f7f9fb}
+
+  .container{max-width:1200px;margin:0 auto;padding:20px 16px}
+
+  /* Page header */
+  .pagehead{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:12px}
+  .pagehead .titlewrap{display:flex;align-items:center;gap:12px}
+  .pagehead .ic{width:40px;height:40px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff}
+  .pagehead h1{font-size:13px;color:var(--muted);font-weight:400;line-height:1.2}
+  .pagehead h1 b{display:block;font-size:20px;color:var(--text);font-weight:700}
+
+  .btn{padding:8px 16px;border:1px solid var(--sf-blue);background:#fff;color:var(--sf-blue);border-radius:6px;font-weight:600}
+  .btn:hover{background:#eef4fb}
+  .btn.primary{background:var(--sf-blue);color:#fff}
+  .btn.primary:hover{background:var(--sf-blue-dark)}
+  .btn.sm{padding:5px 10px;font-size:13px}
+  .btn.ghost{border-color:transparent}
+  .btn.danger{border-color:var(--red);color:var(--red)}
+  .btn.danger:hover{background:#fdeaea}
+
+  /* Cards */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
+  .card .card-h{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;font-weight:700}
+  .card .card-b{padding:8px 0}
+
+  /* Table */
+  table{width:100%;border-collapse:collapse}
+  th,td{text-align:left;padding:11px 16px;border-bottom:1px solid var(--line);font-size:14px}
+  th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.3px;background:#fafafa}
+  tbody tr:hover{background:#f7f9fb;cursor:pointer}
+  td .link{color:var(--sf-blue);font-weight:600}
+  .rowactions{display:flex;gap:6px;justify-content:flex-end}
+
+  .badge{display:inline-block;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:600}
+  .b-new{background:#e3f0fd;color:var(--sf-blue)}
+  .b-working{background:#fff3e0;color:#b35900}
+  .b-qualified{background:#e6f4ea;color:var(--green)}
+  .b-lost,.b-unqualified{background:#fdeaea;color:var(--red)}
+  .b-won{background:#e6f4ea;color:var(--green)}
+  .b-hot{background:#fdeaea;color:var(--red)}
+  .b-warm{background:#fff3e0;color:#b35900}
+  .b-cold{background:#e3f0fd;color:var(--sf-blue)}
+
+  /* KPI tiles */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px}
+  .kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;box-shadow:var(--shadow)}
+  .kpi .lbl{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.3px}
+  .kpi .val{font-size:26px;font-weight:700;margin-top:6px}
+  .kpi .sub{color:var(--muted);font-size:12px;margin-top:4px}
+  .kpi .val.green{color:var(--green)}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+
+  /* Pipeline / Kanban */
+  .kanban{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;align-items:start}
+  .kcol{background:#f0f3f6;border-radius:10px;padding:8px;min-height:120px}
+  .kcol h4{font-size:12px;text-transform:uppercase;color:var(--muted);padding:8px 6px;display:flex;justify-content:space-between}
+  .kcol h4 span{color:var(--text)}
+  .kcard{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px;box-shadow:0 1px 2px rgba(0,0,0,.08);cursor:grab}
+  .kcard.drag{opacity:.4}
+  .kcard .nm{font-weight:700;color:var(--sf-blue)}
+  .kcard .amt{font-weight:700;margin-top:4px}
+  .kcard .acc{color:var(--muted);font-size:12px;margin-top:2px}
+  .kcol.over{outline:2px dashed var(--sf-blue);outline-offset:-2px}
+
+  /* bar chart */
+  .bars{display:flex;flex-direction:column;gap:10px;padding:16px}
+  .bar-row{display:flex;align-items:center;gap:10px}
+  .bar-row .nm{width:90px;font-size:13px;color:var(--muted)}
+  .bar-track{flex:1;background:#eef1f4;border-radius:6px;overflow:hidden;height:22px}
+  .bar-fill{height:100%;background:var(--sf-blue);border-radius:6px}
+  .bar-row .v{width:90px;text-align:right;font-weight:700}
+
+  /* Modal */
+  .overlay{position:fixed;inset:0;background:rgba(8,20,40,.45);display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;z-index:100;overflow:auto}
+  .modal{background:#fff;border-radius:10px;width:100%;max-width:640px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+  .modal-h{background:var(--sf-navy);color:#fff;padding:16px 20px;border-radius:10px 10px 0 0;display:flex;justify-content:space-between;align-items:center}
+  .modal-h h3{font-size:18px}
+  .modal-h .x{background:none;border:none;color:#fff;font-size:22px;line-height:1}
+  .modal-b{padding:20px;max-height:65vh;overflow:auto}
+  .modal-f{padding:14px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px}
+  .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .field{display:flex;flex-direction:column;gap:5px}
+  .field.full{grid-column:1/-1}
+  .field label{font-size:13px;font-weight:600;color:var(--muted)}
+  .field label .req{color:var(--red)}
+  .field input,.field select,.field textarea{padding:9px 11px;border:1px solid #c9c9c9;border-radius:6px;outline:none}
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--sf-blue);box-shadow:0 0 0 2px #cfe3f7}
+
+  /* Detail view */
+  .detail-head{background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:18px 20px;margin-bottom:16px}
+  .detail-head .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+  .detail-head .nm{font-size:22px;font-weight:700}
+  .detail-head .sub{color:var(--muted);margin-top:2px}
+  .dfields{display:grid;grid-template-columns:1fr 1fr;gap:14px 32px;margin-top:18px;border-top:1px solid var(--line);padding-top:18px}
+  .dfield .k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px}
+  .dfield .v{font-size:15px;margin-top:2px}
+
+  /* path */
+  .path{display:flex;margin:16px 0;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+  .path .step{flex:1;text-align:center;padding:10px 6px;background:#eef1f4;font-size:12px;font-weight:600;color:var(--muted);position:relative;border-right:1px solid #fff}
+  .path .step.done{background:#c7e0c9;color:#1c5b2c}
+  .path .step.current{background:var(--sf-blue);color:#fff}
+
+  .empty{text-align:center;padding:40px;color:var(--muted)}
+  .toolbar{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+  .toolbar input,.toolbar select{padding:8px 11px;border:1px solid #c9c9c9;border-radius:6px}
+  .toolbar .count{color:var(--muted);margin-left:auto}
+
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--green);color:#fff;padding:12px 22px;border-radius:8px;box-shadow:var(--shadow);z-index:200;opacity:0;transition:opacity .25s,bottom .25s;pointer-events:none}
+  .toast.show{opacity:1;bottom:36px}
+
+  /* Login */
+  .login{position:fixed;inset:0;background:linear-gradient(135deg,#0176d3 0%,#032d60 100%);display:flex;align-items:center;justify-content:center;z-index:300;padding:20px}
+  .login-card{background:#fff;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.4);width:100%;max-width:380px;padding:36px 32px}
+  .login-logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:24px;color:var(--sf-navy);justify-content:center;margin-bottom:4px}
+  .login-sub{text-align:center;color:var(--muted);margin-bottom:24px}
+  .login .field{margin-bottom:16px}
+  .login .field input{padding:11px 13px}
+  .login-btn{width:100%;padding:12px;font-size:15px;margin-top:4px}
+  .login-hint{text-align:center;color:var(--muted);font-size:12px;margin-top:18px;line-height:1.6}
+  .login-err{background:#fdeaea;color:var(--red);padding:10px;border-radius:6px;font-size:13px;margin-bottom:14px;text-align:center}
+  .logout-link{background:none;border:none;color:#fff;opacity:.85;font-size:13px;font-weight:600}
+  .logout-link:hover{opacity:1;text-decoration:underline}
+
+  /* Activity timeline */
+  .timeline{padding:8px 0}
+  .tl-item{display:flex;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+  .tl-item:last-child{border-bottom:none}
+  .tl-ic{width:34px;height:34px;border-radius:8px;background:#eef4fb;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:16px}
+  .tl-ic.done{background:#e6f4ea}
+  .tl-body{flex:1}
+  .tl-body .s{font-weight:600}
+  .tl-body .s.struck{text-decoration:line-through;color:var(--muted)}
+  .tl-body .m{color:var(--muted);font-size:12px;margin-top:2px}
+  .b-high{background:#fdeaea;color:var(--red)}
+  .b-normal{background:#e3f0fd;color:var(--sf-blue)}
+  .b-low{background:#eef1f4;color:var(--muted)}
+  .b-open{background:#fff3e0;color:#b35900}
+  .b-completed{background:#e6f4ea;color:var(--green)}
+  .task-check{width:18px;height:18px;cursor:pointer;flex-shrink:0;margin-top:2px}
+  @media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.kanban{grid-template-columns:1fr;}.grid2{grid-template-columns:1fr}.fgrid,.dfields{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+  <div class="login" id="loginScreen">
+    <div class="login-card">
+      <div class="login-logo"><span class="cloud">☁️</span> Cloudforce</div>
+      <div class="login-sub">Sign in to your CRM</div>
+      <div id="loginErr"></div>
+      <div class="field"><label>Username</label><input id="loginUser" placeholder="you@company.com" autocomplete="username" /></div>
+      <div class="field"><label>Password</label><input id="loginPass" type="password" placeholder="••••••••" autocomplete="current-password" /></div>
+      <button class="btn primary login-btn" id="loginBtn">Log In</button>
+      <div class="login-hint">Demo credentials<br><b>admin</b> / <b>admin</b></div>
+    </div>
+  </div>
+
+  <div class="topbar">
+    <div class="logo"><span class="cloud">☁️</span> Cloudforce</div>
+    <div class="global-search"><input id="globalSearch" placeholder="Search Leads, Accounts, Contacts, Opportunities..." /></div>
+    <div class="spacer"></div>
+    <div class="me"><button class="logout-link" id="logoutBtn">Log Out</button><div class="avatar" id="meAvatar">DU</div></div>
+  </div>
+
+  <div class="navtabs" id="navtabs"></div>
+  <div class="container" id="app"></div>
+
+  <div id="modalRoot"></div>
+  <div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   Cloudforce CRM — single-file demo (localStorage persistence)
+   ============================================================ */
+const LS_KEY = 'cloudforce_crm_v1';
+
+const STAGES = ['Prospecting','Qualification','Proposal','Negotiation','Closed Won'];
+const LEAD_STATUS = ['New','Working','Qualified','Unqualified'];
+const RATINGS = ['Hot','Warm','Cold'];
+const TABS = ['Home','Leads','Accounts','Contacts','Opportunities','Tasks','Reports'];
+const ICONS = {Home:'🏠',Leads:'🎯',Accounts:'🏢',Contacts:'👤',Opportunities:'💰',Tasks:'✅',Reports:'📊'};
+const TAB_COLOR = {Leads:'#f88962',Accounts:'#7f8de1',Contacts:'#5867e8',Opportunities:'#fcb95b',Tasks:'#3ba755',Reports:'#56aadf',Home:'#0176d3'};
+const TASK_STATUS = ['Open','Completed'];
+const PRIORITIES = ['Low','Normal','High'];
+const TASK_TYPES = ['Call','Email','Meeting','To Do'];
+
+let DB, state = { tab:'Home', detail:null, q:'' };
+
+/* ---------- seed data ---------- */
+function seed(){
+  const accounts = [
+    {id:'a1',name:'Acme Corporation',industry:'Manufacturing',phone:'(415) 555-0100',website:'acme.com',employees:1200,city:'San Francisco',owner:'Demo User'},
+    {id:'a2',name:'Globex Inc',industry:'Technology',phone:'(212) 555-0142',website:'globex.io',employees:540,city:'New York',owner:'Demo User'},
+    {id:'a3',name:'Initech',industry:'Finance',phone:'(312) 555-0177',website:'initech.com',employees:300,city:'Chicago',owner:'Demo User'},
+    {id:'a4',name:'Umbrella Health',industry:'Healthcare',phone:'(617) 555-0199',website:'umbrella.health',employees:2100,city:'Boston',owner:'Demo User'},
+  ];
+  const contacts = [
+    {id:'c1',firstName:'John',lastName:'Carter',title:'VP Operations',email:'john.carter@acme.com',phone:'(415) 555-0101',accountId:'a1',owner:'Demo User'},
+    {id:'c2',firstName:'Maria',lastName:'Lopez',title:'CTO',email:'maria.lopez@globex.io',phone:'(212) 555-0143',accountId:'a2',owner:'Demo User'},
+    {id:'c3',firstName:'David',lastName:'Kim',title:'CFO',email:'david.kim@initech.com',phone:'(312) 555-0178',accountId:'a3',owner:'Demo User'},
+    {id:'c4',firstName:'Sarah',lastName:'Patel',title:'Procurement Lead',email:'sarah.patel@umbrella.health',phone:'(617) 555-0190',accountId:'a4',owner:'Demo User'},
+  ];
+  const opportunities = [
+    {id:'o1',name:'Acme - Platform License',accountId:'a1',amount:120000,stage:'Negotiation',closeDate:'2026-07-20',probability:80,owner:'Demo User'},
+    {id:'o2',name:'Globex - Cloud Migration',accountId:'a2',amount:85000,stage:'Proposal',closeDate:'2026-07-31',probability:60,owner:'Demo User'},
+    {id:'o3',name:'Initech - Analytics Suite',accountId:'a3',amount:45000,stage:'Qualification',closeDate:'2026-08-15',probability:40,owner:'Demo User'},
+    {id:'o4',name:'Umbrella - Enterprise Rollout',accountId:'a4',amount:230000,stage:'Prospecting',closeDate:'2026-09-10',probability:20,owner:'Demo User'},
+    {id:'o5',name:'Acme - Support Renewal',accountId:'a1',amount:60000,stage:'Closed Won',closeDate:'2026-06-12',probability:100,owner:'Demo User'},
+  ];
+  const leads = [
+    {id:'l1',firstName:'Emily',lastName:'Stone',company:'Soylent Foods',title:'Director',email:'emily@soylent.com',phone:'(206) 555-0120',status:'New',rating:'Warm',source:'Web',owner:'Demo User'},
+    {id:'l2',firstName:'Raj',lastName:'Mehta',company:'Stark Industries',title:'Head of IT',email:'raj@stark.com',phone:'(310) 555-0133',status:'Working',rating:'Hot',source:'Referral',owner:'Demo User'},
+    {id:'l3',firstName:'Anna',lastName:'Schmidt',company:'Wayne Enterprises',title:'Procurement',email:'anna@wayne.com',phone:'(708) 555-0144',status:'Qualified',rating:'Hot',source:'Trade Show',owner:'Demo User'},
+    {id:'l4',firstName:'Tom',lastName:'Reed',company:'Hooli',title:'Manager',email:'tom@hooli.com',phone:'(650) 555-0155',status:'New',rating:'Cold',source:'Web',owner:'Demo User'},
+  ];
+  const tasks = [
+    {id:'t1',subject:'Call John Carter to confirm pricing',type:'Call',status:'Open',priority:'High',dueDate:'2026-07-02',relType:'opportunities',relId:'o1',owner:'Demo User'},
+    {id:'t2',subject:'Send proposal deck to Globex',type:'Email',status:'Open',priority:'Normal',dueDate:'2026-07-03',relType:'opportunities',relId:'o2',owner:'Demo User'},
+    {id:'t3',subject:'Discovery call with Initech',type:'Meeting',status:'Open',priority:'Normal',dueDate:'2026-07-05',relType:'accounts',relId:'a3',owner:'Demo User'},
+    {id:'t4',subject:'Follow up with Emily Stone',type:'Call',status:'Open',priority:'High',dueDate:'2026-06-30',relType:'leads',relId:'l1',owner:'Demo User'},
+    {id:'t5',subject:'Send contract for Acme renewal',type:'Email',status:'Completed',priority:'Normal',dueDate:'2026-06-12',relType:'opportunities',relId:'o5',owner:'Demo User'},
+    {id:'t6',subject:'Schedule QBR with Umbrella Health',type:'To Do',status:'Open',priority:'Low',dueDate:'2026-07-10',relType:'accounts',relId:'a4',owner:'Demo User'},
+  ];
+  return {accounts,contacts,opportunities,leads,tasks};
+}
+
+/* ---------- persistence ---------- */
+function load(){
+  try{ const raw = localStorage.getItem(LS_KEY); if(raw){ DB = JSON.parse(raw); if(!DB.tasks) DB.tasks = seed().tasks; return; } }catch(e){}
+  DB = seed(); save();
+}
+function save(){ localStorage.setItem(LS_KEY, JSON.stringify(DB)); }
+function uid(){ return 'x'+Math.random().toString(36).slice(2,9); }
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const money = n => '$'+Number(n||0).toLocaleString();
+const esc = s => (s==null?'':String(s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const accName = id => (DB.accounts.find(a=>a.id===id)||{}).name || '—';
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),2200); }
+function statusBadge(s){ const map={New:'b-new',Working:'b-working',Qualified:'b-qualified',Unqualified:'b-unqualified'}; return `<span class="badge ${map[s]||'b-new'}">${esc(s)}</span>`; }
+function ratingBadge(r){ const map={Hot:'b-hot',Warm:'b-warm',Cold:'b-cold'}; return `<span class="badge ${map[r]||'b-cold'}">${esc(r)}</span>`; }
+function stageBadge(s){ const cls = s==='Closed Won'?'b-won':'b-working'; return `<span class="badge ${cls}">${esc(s)}</span>`; }
+function prioBadge(p){ const map={High:'b-high',Normal:'b-normal',Low:'b-low'}; return `<span class="badge ${map[p]||'b-normal'}">${esc(p)}</span>`; }
+function taskStatusBadge(s){ const map={Open:'b-open',Completed:'b-completed'}; return `<span class="badge ${map[s]||'b-open'}">${esc(s)}</span>`; }
+const TASK_ICON = {Call:'📞',Email:'✉️',Meeting:'📅','To Do':'📝'};
+function relName(t){
+  if(!t.relType||!t.relId) return '—';
+  const r=(DB[t.relType]||[]).find(x=>x.id===t.relId); if(!r) return '—';
+  if(t.relType==='accounts') return r.name;
+  if(t.relType==='opportunities') return r.name;
+  if(t.relType==='leads'||t.relType==='contacts') return r.firstName+' '+r.lastName;
+  return '—';
+}
+function toggleTask(id,e){
+  if(e) e.stopPropagation();
+  const t=DB.tasks.find(x=>x.id===id); if(!t) return;
+  t.status = t.status==='Completed'?'Open':'Completed';
+  save(); toast(t.status==='Completed'?'Task completed ✓':'Task reopened'); render();
+}
+
+/* ---------- nav ---------- */
+function renderNav(){
+  $('#navtabs').innerHTML = TABS.map(t=>`<button data-tab="${t}" class="${state.tab===t&&!state.detail?'active':''}">${ICONS[t]} ${t}</button>`).join('');
+  $('#navtabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{state.tab=b.dataset.tab;state.detail=null;render();});
+}
+
+/* ============================================================ RENDER ROUTER */
+function render(){
+  renderNav();
+  const app = $('#app');
+  if(state.detail){ return renderDetail(app); }
+  switch(state.tab){
+    case 'Home': return renderHome(app);
+    case 'Leads': return renderLeads(app);
+    case 'Accounts': return renderAccounts(app);
+    case 'Contacts': return renderContacts(app);
+    case 'Opportunities': return renderOpps(app);
+    case 'Tasks': return renderTasks(app);
+    case 'Reports': return renderReports(app);
+  }
+}
+
+function pagehead(tab, sub, btn){
+  return `<div class="pagehead">
+    <div class="titlewrap">
+      <div class="ic" style="background:${TAB_COLOR[tab]}">${ICONS[tab]}</div>
+      <h1>${tab}<b>${sub}</b></h1>
+    </div>
+    <div>${btn||''}</div>
+  </div>`;
+}
+
+/* ---------- HOME / DASHBOARD ---------- */
+function renderHome(app){
+  const opps = DB.opportunities;
+  const open = opps.filter(o=>o.stage!=='Closed Won');
+  const won = opps.filter(o=>o.stage==='Closed Won');
+  const pipeline = open.reduce((s,o)=>s+Number(o.amount||0),0);
+  const wonTotal = won.reduce((s,o)=>s+Number(o.amount||0),0);
+  const newLeads = DB.leads.filter(l=>l.status==='New').length;
+  const today = new Date().toISOString().slice(0,10);
+  const openTasks = DB.tasks.filter(t=>t.status==='Open').sort((a,b)=>(a.dueDate||'').localeCompare(b.dueDate||''));
+
+  // pipeline by stage
+  const byStage = STAGES.map(st=>({st,total:opps.filter(o=>o.stage===st).reduce((s,o)=>s+Number(o.amount||0),0)}));
+  const maxStage = Math.max(1,...byStage.map(x=>x.total));
+
+  app.innerHTML = pagehead('Home','Sales Dashboard') + `
+    <div class="kpis">
+      <div class="kpi"><div class="lbl">Open Pipeline</div><div class="val">${money(pipeline)}</div><div class="sub">${open.length} open opportunities</div></div>
+      <div class="kpi"><div class="lbl">Closed Won</div><div class="val green">${money(wonTotal)}</div><div class="sub">${won.length} deals won</div></div>
+      <div class="kpi"><div class="lbl">New Leads</div><div class="val">${newLeads}</div><div class="sub">${DB.leads.length} total leads</div></div>
+      <div class="kpi"><div class="lbl">Open Tasks</div><div class="val">${openTasks.length}</div><div class="sub">${openTasks.filter(t=>t.dueDate&&t.dueDate<today).length} overdue</div></div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <div class="card-h">Pipeline by Stage</div>
+        <div class="bars">
+          ${byStage.map(x=>`<div class="bar-row"><div class="nm">${esc(x.st)}</div><div class="bar-track"><div class="bar-fill" style="width:${(x.total/maxStage*100)||0}%;${x.st==='Closed Won'?'background:var(--green)':''}"></div></div><div class="v">${money(x.total)}</div></div>`).join('')}
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-h">Closing This Quarter</div>
+        <div class="card-b">
+          <table><tbody>
+          ${open.sort((a,b)=>a.closeDate.localeCompare(b.closeDate)).slice(0,6).map(o=>`
+            <tr onclick="openDetail('opportunities','${o.id}')">
+              <td><span class="link">${esc(o.name)}</span><div style="color:var(--muted);font-size:12px">${esc(o.closeDate)}</div></td>
+              <td>${stageBadge(o.stage)}</td>
+              <td style="text-align:right;font-weight:700">${money(o.amount)}</td>
+            </tr>`).join('') || '<tr><td class="empty">No open opportunities</td></tr>'}
+          </tbody></table>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="card-h">My Open Tasks <button class="btn sm primary" onclick="openForm('task')">+ New Task</button></div>
+      <div class="timeline">
+        ${openTasks.slice(0,5).map(t=>`
+          <div class="tl-item">
+            <input type="checkbox" class="task-check" onclick="toggleTask('${t.id}',event)" />
+            <div class="tl-ic">${TASK_ICON[t.type]||'📝'}</div>
+            <div class="tl-body">
+              <div class="s">${esc(t.subject)}</div>
+              <div class="m">${esc(relName(t))} · Due <span style="${t.dueDate&&t.dueDate<today?'color:var(--red);font-weight:600':''}">${esc(t.dueDate||'—')}</span> · ${prioBadge(t.priority)}</div>
+            </div>
+          </div>`).join('') || '<div class="empty">No open tasks 🎉</div>'}
+      </div>
+    </div>`;
+}
+
+/* ---------- generic list toolbar ---------- */
+function listToolbar(placeholder, extra){
+  return `<div class="toolbar">
+    <input id="listSearch" placeholder="${placeholder}" value="${esc(state.q)}" />
+    ${extra||''}
+    <span class="count" id="listCount"></span>
+  </div>`;
+}
+function wireListSearch(rerender){
+  const el=$('#listSearch'); if(!el) return;
+  el.oninput=()=>{ state.q=el.value; rerender(); el2=$('#listSearch'); if(el2){el2.focus();el2.setSelectionRange(el2.value.length,el2.value.length);} };
+}
+
+/* ---------- LEADS ---------- */
+function renderLeads(app){
+  const q = state.q.toLowerCase();
+  const rows = DB.leads.filter(l=>!q || (l.firstName+' '+l.lastName+' '+l.company+' '+l.email).toLowerCase().includes(q));
+  app.innerHTML = pagehead('Leads', DB.leads.length+' Leads', `<button class="btn primary" onclick="openForm('lead')">+ New Lead</button>`)
+    + listToolbar('Search leads...')
+    + `<div class="card"><table>
+        <thead><tr><th>Name</th><th>Company</th><th>Title</th><th>Status</th><th>Rating</th><th>Email</th><th></th></tr></thead>
+        <tbody>${rows.map(l=>`
+          <tr onclick="openDetail('leads','${l.id}')">
+            <td><span class="link">${esc(l.firstName)} ${esc(l.lastName)}</span></td>
+            <td>${esc(l.company)}</td><td>${esc(l.title)}</td>
+            <td>${statusBadge(l.status)}</td><td>${ratingBadge(l.rating)}</td>
+            <td>${esc(l.email)}</td>
+            <td><div class="rowactions" onclick="event.stopPropagation()">
+              <button class="btn sm" onclick="openForm('lead','${l.id}')">Edit</button>
+              <button class="btn sm primary" onclick="convertLead('${l.id}')">Convert</button>
+            </div></td>
+          </tr>`).join('') || `<tr><td colspan="7" class="empty">No leads found</td></tr>`}
+        </tbody></table></div>`;
+  $('#listCount').textContent = rows.length+' items';
+  wireListSearch(()=>renderLeads(app));
+}
+
+/* ---------- ACCOUNTS ---------- */
+function renderAccounts(app){
+  const q=state.q.toLowerCase();
+  const rows=DB.accounts.filter(a=>!q||(a.name+' '+a.industry+' '+a.city).toLowerCase().includes(q));
+  app.innerHTML = pagehead('Accounts', DB.accounts.length+' Accounts', `<button class="btn primary" onclick="openForm('account')">+ New Account</button>`)
+    + listToolbar('Search accounts...')
+    + `<div class="card"><table>
+      <thead><tr><th>Account Name</th><th>Industry</th><th>Phone</th><th>City</th><th>Employees</th><th></th></tr></thead>
+      <tbody>${rows.map(a=>`
+        <tr onclick="openDetail('accounts','${a.id}')">
+          <td><span class="link">${esc(a.name)}</span></td>
+          <td>${esc(a.industry)}</td><td>${esc(a.phone)}</td><td>${esc(a.city)}</td><td>${esc(a.employees)}</td>
+          <td><div class="rowactions" onclick="event.stopPropagation()"><button class="btn sm" onclick="openForm('account','${a.id}')">Edit</button></div></td>
+        </tr>`).join('')||`<tr><td colspan="6" class="empty">No accounts found</td></tr>`}
+      </tbody></table></div>`;
+  $('#listCount').textContent=rows.length+' items';
+  wireListSearch(()=>renderAccounts(app));
+}
+
+/* ---------- CONTACTS ---------- */
+function renderContacts(app){
+  const q=state.q.toLowerCase();
+  const rows=DB.contacts.filter(c=>!q||(c.firstName+' '+c.lastName+' '+c.email+' '+accName(c.accountId)).toLowerCase().includes(q));
+  app.innerHTML = pagehead('Contacts', DB.contacts.length+' Contacts', `<button class="btn primary" onclick="openForm('contact')">+ New Contact</button>`)
+    + listToolbar('Search contacts...')
+    + `<div class="card"><table>
+      <thead><tr><th>Name</th><th>Title</th><th>Account</th><th>Email</th><th>Phone</th><th></th></tr></thead>
+      <tbody>${rows.map(c=>`
+        <tr onclick="openDetail('contacts','${c.id}')">
+          <td><span class="link">${esc(c.firstName)} ${esc(c.lastName)}</span></td>
+          <td>${esc(c.title)}</td><td>${esc(accName(c.accountId))}</td><td>${esc(c.email)}</td><td>${esc(c.phone)}</td>
+          <td><div class="rowactions" onclick="event.stopPropagation()"><button class="btn sm" onclick="openForm('contact','${c.id}')">Edit</button></div></td>
+        </tr>`).join('')||`<tr><td colspan="6" class="empty">No contacts found</td></tr>`}
+      </tbody></table></div>`;
+  $('#listCount').textContent=rows.length+' items';
+  wireListSearch(()=>renderContacts(app));
+}
+
+/* ---------- OPPORTUNITIES (Kanban + table) ---------- */
+let oppView = 'kanban';
+function renderOpps(app){
+  const total = DB.opportunities.reduce((s,o)=>s+Number(o.amount||0),0);
+  app.innerHTML = pagehead('Opportunities', DB.opportunities.length+' Opportunities · '+money(total),
+    `<button class="btn" onclick="oppView='${oppView==='kanban'?'table':'kanban'}';render()">${oppView==='kanban'?'📋 Table view':'📊 Pipeline view'}</button>
+     <button class="btn primary" onclick="openForm('opportunity')">+ New Opportunity</button>`);
+  if(oppView==='kanban'){ app.innerHTML += renderKanban(); wireKanban(); }
+  else { app.innerHTML += renderOppTable(); }
+}
+function renderKanban(){
+  return `<div class="kanban">${STAGES.map(st=>{
+    const items=DB.opportunities.filter(o=>o.stage===st);
+    const tot=items.reduce((s,o)=>s+Number(o.amount||0),0);
+    return `<div class="kcol" data-stage="${esc(st)}">
+      <h4>${esc(st)} <span>${money(tot)}</span></h4>
+      ${items.map(o=>`<div class="kcard" draggable="true" data-id="${o.id}" onclick="openDetail('opportunities','${o.id}')">
+        <div class="nm">${esc(o.name)}</div>
+        <div class="amt">${money(o.amount)}</div>
+        <div class="acc">${esc(accName(o.accountId))} · ${esc(o.closeDate)}</div>
+      </div>`).join('')}
+    </div>`;
+  }).join('')}</div>`;
+}
+function wireKanban(){
+  let dragId=null;
+  document.querySelectorAll('.kcard').forEach(c=>{
+    c.addEventListener('dragstart',e=>{dragId=c.dataset.id;c.classList.add('drag');e.stopPropagation();});
+    c.addEventListener('dragend',()=>c.classList.remove('drag'));
+  });
+  document.querySelectorAll('.kcol').forEach(col=>{
+    col.addEventListener('dragover',e=>{e.preventDefault();col.classList.add('over');});
+    col.addEventListener('dragleave',()=>col.classList.remove('over'));
+    col.addEventListener('drop',e=>{
+      e.preventDefault();col.classList.remove('over');
+      const o=DB.opportunities.find(x=>x.id===dragId);
+      if(o){ o.stage=col.dataset.stage; if(o.stage==='Closed Won')o.probability=100; save(); toast('Moved to '+o.stage); render(); }
+    });
+  });
+}
+function renderOppTable(){
+  const q=state.q.toLowerCase();
+  const rows=DB.opportunities;
+  return `<div class="card"><table>
+    <thead><tr><th>Opportunity</th><th>Account</th><th>Stage</th><th>Close Date</th><th>Prob.</th><th style="text-align:right">Amount</th><th></th></tr></thead>
+    <tbody>${rows.map(o=>`
+      <tr onclick="openDetail('opportunities','${o.id}')">
+        <td><span class="link">${esc(o.name)}</span></td>
+        <td>${esc(accName(o.accountId))}</td><td>${stageBadge(o.stage)}</td><td>${esc(o.closeDate)}</td><td>${esc(o.probability)}%</td>
+        <td style="text-align:right;font-weight:700">${money(o.amount)}</td>
+        <td><div class="rowactions" onclick="event.stopPropagation()"><button class="btn sm" onclick="openForm('opportunity','${o.id}')">Edit</button></div></td>
+      </tr>`).join('')}
+    </tbody></table></div>`;
+}
+
+/* ---------- TASKS / ACTIVITIES ---------- */
+let taskFilter = 'Open';
+function renderTasks(app){
+  const q=state.q.toLowerCase();
+  const today=new Date().toISOString().slice(0,10);
+  let rows=DB.tasks.filter(t=>taskFilter==='All'||t.status===taskFilter);
+  rows=rows.filter(t=>!q||(t.subject+' '+relName(t)+' '+t.type).toLowerCase().includes(q));
+  rows.sort((a,b)=>(a.status===b.status?0:a.status==='Open'?-1:1)||0).sort((a,b)=>(a.dueDate||'').localeCompare(b.dueDate||''));
+  const openCount=DB.tasks.filter(t=>t.status==='Open').length;
+  const overdue=DB.tasks.filter(t=>t.status==='Open'&&t.dueDate&&t.dueDate<today).length;
+  const filterSel=`<select id="taskFilterSel">${['Open','Completed','All'].map(f=>`<option ${taskFilter===f?'selected':''}>${f}</option>`).join('')}</select>`;
+  app.innerHTML = pagehead('Tasks', openCount+' Open · '+overdue+' Overdue', `<button class="btn primary" onclick="openForm('task')">+ New Task</button>`)
+    + listToolbar('Search tasks...', filterSel)
+    + `<div class="card"><table>
+        <thead><tr><th style="width:36px"></th><th>Subject</th><th>Type</th><th>Related To</th><th>Due Date</th><th>Priority</th><th>Status</th><th></th></tr></thead>
+        <tbody>${rows.map(t=>{
+          const isOverdue=t.status==='Open'&&t.dueDate&&t.dueDate<today;
+          return `<tr onclick="openForm('task','${t.id}')">
+            <td onclick="event.stopPropagation()"><input type="checkbox" class="task-check" ${t.status==='Completed'?'checked':''} onclick="toggleTask('${t.id}',event)" /></td>
+            <td><span class="${t.status==='Completed'?'':'link'}" style="${t.status==='Completed'?'text-decoration:line-through;color:var(--muted)':''}">${TASK_ICON[t.type]||''} ${esc(t.subject)}</span></td>
+            <td>${esc(t.type)}</td>
+            <td>${esc(relName(t))}</td>
+            <td style="${isOverdue?'color:var(--red);font-weight:600':''}">${esc(t.dueDate||'—')}${isOverdue?' ⚠':''}</td>
+            <td>${prioBadge(t.priority)}</td><td>${taskStatusBadge(t.status)}</td>
+            <td><div class="rowactions" onclick="event.stopPropagation()"><button class="btn sm" onclick="openForm('task','${t.id}')">Edit</button><button class="btn sm danger" onclick="del('tasks','${t.id}','Tasks')">Del</button></div></td>
+          </tr>`;}).join('')||`<tr><td colspan="8" class="empty">No tasks found</td></tr>`}
+        </tbody></table></div>`;
+  $('#listCount').textContent=rows.length+' items';
+  wireListSearch(()=>renderTasks(app));
+  const fs=$('#taskFilterSel'); if(fs) fs.onchange=()=>{taskFilter=fs.value;renderTasks(app);};
+}
+
+/* activity timeline shown on record detail pages */
+function activitySection(relType,relId){
+  const items=DB.tasks.filter(t=>t.relType===relType&&t.relId===relId).sort((a,b)=>(b.dueDate||'').localeCompare(a.dueDate||''));
+  return `<div class="card" style="margin-top:16px"><div class="card-h">Activities (${items.length}) <button class="btn sm primary" onclick="openForm('task',null,'${relType}','${relId}')">+ New Task</button></div>
+    <div class="timeline">${items.map(t=>`
+      <div class="tl-item">
+        <div class="tl-ic ${t.status==='Completed'?'done':''}">${TASK_ICON[t.type]||'📝'}</div>
+        <div class="tl-body">
+          <div class="s ${t.status==='Completed'?'struck':''}">${esc(t.subject)}</div>
+          <div class="m">${esc(t.type)} · Due ${esc(t.dueDate||'—')} · ${prioBadge(t.priority)} ${taskStatusBadge(t.status)}</div>
+        </div>
+        <input type="checkbox" class="task-check" ${t.status==='Completed'?'checked':''} onclick="toggleTask('${t.id}',event)" />
+      </div>`).join('')||'<div class="empty">No activities yet</div>'}
+    </div></div>`;
+}
+
+/* ---------- REPORTS ---------- */
+function renderReports(app){
+  const opps=DB.opportunities;
+  // win rate
+  const closed=opps.filter(o=>o.stage==='Closed Won').length;
+  const winRate=opps.length?Math.round(closed/opps.length*100):0;
+  // by account
+  const byAcc=DB.accounts.map(a=>({nm:a.name,total:opps.filter(o=>o.accountId===a.id).reduce((s,o)=>s+Number(o.amount||0),0)})).filter(x=>x.total>0).sort((a,b)=>b.total-a.total);
+  const maxAcc=Math.max(1,...byAcc.map(x=>x.total));
+  // leads by status
+  const byStatus=LEAD_STATUS.map(s=>({s,n:DB.leads.filter(l=>l.status===s).length}));
+  const maxLead=Math.max(1,...byStatus.map(x=>x.n));
+  const weighted=opps.filter(o=>o.stage!=='Closed Won').reduce((s,o)=>s+Number(o.amount||0)*Number(o.probability||0)/100,0);
+
+  app.innerHTML=pagehead('Reports','Analytics')+`
+    <div class="kpis">
+      <div class="kpi"><div class="lbl">Win Rate</div><div class="val">${winRate}%</div><div class="sub">${closed} of ${opps.length} closed won</div></div>
+      <div class="kpi"><div class="lbl">Weighted Pipeline</div><div class="val">${money(Math.round(weighted))}</div><div class="sub">prob-adjusted</div></div>
+      <div class="kpi"><div class="lbl">Avg Deal Size</div><div class="val">${money(Math.round(opps.reduce((s,o)=>s+Number(o.amount||0),0)/(opps.length||1)))}</div><div class="sub">across all deals</div></div>
+      <div class="kpi"><div class="lbl">Conversion Ready</div><div class="val">${DB.leads.filter(l=>l.status==='Qualified').length}</div><div class="sub">qualified leads</div></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><div class="card-h">Revenue by Account</div><div class="bars">
+        ${byAcc.map(x=>`<div class="bar-row"><div class="nm">${esc(x.nm)}</div><div class="bar-track"><div class="bar-fill" style="width:${x.total/maxAcc*100}%"></div></div><div class="v">${money(x.total)}</div></div>`).join('')||'<div class="empty">No data</div>'}
+      </div></div>
+      <div class="card"><div class="card-h">Leads by Status</div><div class="bars">
+        ${byStatus.map(x=>`<div class="bar-row"><div class="nm">${esc(x.s)}</div><div class="bar-track"><div class="bar-fill" style="width:${x.n/maxLead*100}%;background:var(--amber)"></div></div><div class="v">${x.n}</div></div>`).join('')}
+      </div></div>
+    </div>`;
+}
+
+/* ============================================================ DETAIL VIEWS */
+function openDetail(tab,id){ state.tab=tab.charAt(0).toUpperCase()+tab.slice(1); state.detail={type:tab,id}; render(); window.scrollTo(0,0); }
+
+function renderDetail(app){
+  const {type,id}=state.detail;
+  if(type==='leads') return detailLead(app,id);
+  if(type==='accounts') return detailAccount(app,id);
+  if(type==='contacts') return detailContact(app,id);
+  if(type==='opportunities') return detailOpp(app,id);
+}
+function backBtn(label){ return `<button class="btn ghost sm" onclick="state.detail=null;render()">← Back to ${label}</button>`; }
+function dfield(k,v){ return `<div class="dfield"><div class="k">${k}</div><div class="v">${v||'—'}</div></div>`; }
+
+function detailLead(app,id){
+  const l=DB.leads.find(x=>x.id===id); if(!l){state.detail=null;return render();}
+  app.innerHTML = backBtn('Leads')+`
+    <div class="detail-head">
+      <div class="top">
+        <div><div class="nm">${esc(l.firstName)} ${esc(l.lastName)}</div><div class="sub">${esc(l.title)} · ${esc(l.company)}</div></div>
+        <div class="rowactions">
+          <button class="btn" onclick="openForm('lead','${l.id}')">Edit</button>
+          <button class="btn primary" onclick="convertLead('${l.id}')">Convert</button>
+          <button class="btn danger" onclick="del('leads','${l.id}','Leads')">Delete</button>
+        </div>
+      </div>
+      <div class="path">${LEAD_STATUS.map(s=>`<div class="step ${l.status===s?'current':(LEAD_STATUS.indexOf(s)<LEAD_STATUS.indexOf(l.status)?'done':'')}">${esc(s)}</div>`).join('')}</div>
+      <div class="dfields">
+        ${dfield('Email',esc(l.email))}${dfield('Phone',esc(l.phone))}
+        ${dfield('Company',esc(l.company))}${dfield('Title',esc(l.title))}
+        ${dfield('Rating',ratingBadge(l.rating))}${dfield('Lead Source',esc(l.source))}
+        ${dfield('Status',statusBadge(l.status))}${dfield('Owner',esc(l.owner))}
+      </div>
+    </div>` + activitySection('leads',l.id);
+}
+function detailAccount(app,id){
+  const a=DB.accounts.find(x=>x.id===id); if(!a){state.detail=null;return render();}
+  const contacts=DB.contacts.filter(c=>c.accountId===id);
+  const opps=DB.opportunities.filter(o=>o.accountId===id);
+  app.innerHTML = backBtn('Accounts')+`
+    <div class="detail-head">
+      <div class="top">
+        <div><div class="nm">${esc(a.name)}</div><div class="sub">${esc(a.industry)} · ${esc(a.city)}</div></div>
+        <div class="rowactions">
+          <button class="btn" onclick="openForm('account','${a.id}')">Edit</button>
+          <button class="btn danger" onclick="del('accounts','${a.id}','Accounts')">Delete</button>
+        </div>
+      </div>
+      <div class="dfields">
+        ${dfield('Phone',esc(a.phone))}${dfield('Website',esc(a.website))}
+        ${dfield('Industry',esc(a.industry))}${dfield('Employees',esc(a.employees))}
+        ${dfield('City',esc(a.city))}${dfield('Owner',esc(a.owner))}
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="card"><div class="card-h">Contacts (${contacts.length}) <button class="btn sm primary" onclick="openForm('contact',null,'${a.id}')">+ New</button></div>
+        <div class="card-b"><table><tbody>
+        ${contacts.map(c=>`<tr onclick="openDetail('contacts','${c.id}')"><td><span class="link">${esc(c.firstName)} ${esc(c.lastName)}</span><div style="color:var(--muted);font-size:12px">${esc(c.title)}</div></td><td>${esc(c.email)}</td></tr>`).join('')||'<tr><td class="empty">No contacts</td></tr>'}
+        </tbody></table></div>
+      </div>
+      <div class="card"><div class="card-h">Opportunities (${opps.length}) <button class="btn sm primary" onclick="openForm('opportunity',null,'${a.id}')">+ New</button></div>
+        <div class="card-b"><table><tbody>
+        ${opps.map(o=>`<tr onclick="openDetail('opportunities','${o.id}')"><td><span class="link">${esc(o.name)}</span><div>${stageBadge(o.stage)}</div></td><td style="text-align:right;font-weight:700">${money(o.amount)}</td></tr>`).join('')||'<tr><td class="empty">No opportunities</td></tr>'}
+        </tbody></table></div>
+      </div>
+    </div>` + activitySection('accounts',a.id);
+}
+function detailContact(app,id){
+  const c=DB.contacts.find(x=>x.id===id); if(!c){state.detail=null;return render();}
+  app.innerHTML = backBtn('Contacts')+`
+    <div class="detail-head">
+      <div class="top">
+        <div><div class="nm">${esc(c.firstName)} ${esc(c.lastName)}</div><div class="sub">${esc(c.title)} · ${esc(accName(c.accountId))}</div></div>
+        <div class="rowactions">
+          <button class="btn" onclick="openForm('contact','${c.id}')">Edit</button>
+          <button class="btn danger" onclick="del('contacts','${c.id}','Contacts')">Delete</button>
+        </div>
+      </div>
+      <div class="dfields">
+        ${dfield('Email',esc(c.email))}${dfield('Phone',esc(c.phone))}
+        ${dfield('Title',esc(c.title))}${dfield('Account',`<span class="link" style="cursor:pointer" onclick="openDetail('accounts','${c.accountId}')">${esc(accName(c.accountId))}</span>`)}
+        ${dfield('Owner',esc(c.owner))}
+      </div>
+    </div>` + activitySection('contacts',c.id);
+}
+function detailOpp(app,id){
+  const o=DB.opportunities.find(x=>x.id===id); if(!o){state.detail=null;return render();}
+  app.innerHTML = backBtn('Opportunities')+`
+    <div class="detail-head">
+      <div class="top">
+        <div><div class="nm">${esc(o.name)}</div><div class="sub">${esc(accName(o.accountId))} · Close ${esc(o.closeDate)}</div></div>
+        <div class="rowactions">
+          <button class="btn" onclick="openForm('opportunity','${o.id}')">Edit</button>
+          <button class="btn danger" onclick="del('opportunities','${o.id}','Opportunities')">Delete</button>
+        </div>
+      </div>
+      <div class="path">${STAGES.map(s=>`<div class="step ${o.stage===s?'current':(STAGES.indexOf(s)<STAGES.indexOf(o.stage)?'done':'')}">${esc(s)}</div>`).join('')}</div>
+      <div class="dfields">
+        ${dfield('Amount',`<b>${money(o.amount)}</b>`)}${dfield('Probability',esc(o.probability)+'%')}
+        ${dfield('Stage',stageBadge(o.stage))}${dfield('Close Date',esc(o.closeDate))}
+        ${dfield('Account',`<span class="link" style="cursor:pointer" onclick="openDetail('accounts','${o.accountId}')">${esc(accName(o.accountId))}</span>`)}${dfield('Owner',esc(o.owner))}
+      </div>
+      <div style="margin-top:16px;display:flex;gap:8px">
+        ${STAGES.map(s=>`<button class="btn sm ${s===o.stage?'primary':''}" onclick="setStage('${o.id}','${esc(s)}')">${esc(s)}</button>`).join('')}
+      </div>
+    </div>` + activitySection('opportunities',o.id);
+}
+function setStage(id,s){ const o=DB.opportunities.find(x=>x.id===id); o.stage=s; if(s==='Closed Won')o.probability=100; save(); toast('Stage updated'); render(); }
+
+/* ============================================================ FORMS (modal) */
+const FORMS = {
+  lead:{title:'Lead', fields:[
+    {k:'firstName',l:'First Name'},{k:'lastName',l:'Last Name',req:true},
+    {k:'company',l:'Company',req:true},{k:'title',l:'Title'},
+    {k:'email',l:'Email',t:'email'},{k:'phone',l:'Phone'},
+    {k:'status',l:'Status',opts:LEAD_STATUS},{k:'rating',l:'Rating',opts:RATINGS},
+    {k:'source',l:'Lead Source',opts:['Web','Referral','Trade Show','Phone','Other']},
+  ]},
+  account:{title:'Account', fields:[
+    {k:'name',l:'Account Name',req:true,full:true},
+    {k:'industry',l:'Industry',opts:['Technology','Manufacturing','Finance','Healthcare','Retail','Other']},
+    {k:'phone',l:'Phone'},{k:'website',l:'Website'},{k:'city',l:'City'},
+    {k:'employees',l:'Employees',t:'number'},
+  ]},
+  contact:{title:'Contact', fields:[
+    {k:'firstName',l:'First Name'},{k:'lastName',l:'Last Name',req:true},
+    {k:'title',l:'Title'},{k:'accountId',l:'Account',ref:'accounts'},
+    {k:'email',l:'Email',t:'email'},{k:'phone',l:'Phone'},
+  ]},
+  opportunity:{title:'Opportunity', fields:[
+    {k:'name',l:'Opportunity Name',req:true,full:true},
+    {k:'accountId',l:'Account',ref:'accounts'},{k:'amount',l:'Amount',t:'number'},
+    {k:'stage',l:'Stage',opts:STAGES},{k:'closeDate',l:'Close Date',t:'date'},
+    {k:'probability',l:'Probability (%)',t:'number'},
+  ]},
+  task:{title:'Task', fields:[
+    {k:'subject',l:'Subject',req:true,full:true},
+    {k:'type',l:'Type',opts:TASK_TYPES},{k:'priority',l:'Priority',opts:PRIORITIES},
+    {k:'status',l:'Status',opts:TASK_STATUS},{k:'dueDate',l:'Due Date',t:'date'},
+    {k:'related',l:'Related To',related:true,full:true},
+  ]},
+};
+const COLL = {lead:'leads',account:'accounts',contact:'contacts',opportunity:'opportunities',task:'tasks'};
+
+function relatedOptions(sel){
+  const groups=[
+    ['Leads','leads',l=>l.firstName+' '+l.lastName+' ('+l.company+')'],
+    ['Accounts','accounts',a=>a.name],
+    ['Contacts','contacts',c=>c.firstName+' '+c.lastName],
+    ['Opportunities','opportunities',o=>o.name],
+  ];
+  return `<option value="">-- None --</option>`+groups.map(([label,coll,fmt])=>
+    `<optgroup label="${label}">`+DB[coll].map(r=>{
+      const v=coll+':'+r.id;
+      return `<option value="${v}" ${sel===v?'selected':''}>${esc(fmt(r))}</option>`;
+    }).join('')+`</optgroup>`).join('');
+}
+
+function openForm(type,id,a,b){
+  const cfg=FORMS[type]; const coll=COLL[type];
+  const rec = id ? {...DB[coll].find(x=>x.id===id)} : {};
+  if(type==='task'){ if(a){rec.relType=a; rec.relId=b;} }
+  else if(a){ rec.accountId=a; }
+  const accountOpts = DB.accounts.map(a=>`<option value="${a.id}" ${rec.accountId===a.id?'selected':''}>${esc(a.name)}</option>`).join('');
+  const relSel = rec.relType&&rec.relId ? rec.relType+':'+rec.relId : '';
+  const html=`<div class="overlay" id="overlay">
+    <div class="modal">
+      <div class="modal-h"><h3>${id?'Edit':'New'} ${cfg.title}</h3><button class="x" onclick="closeModal()">×</button></div>
+      <div class="modal-b"><div class="fgrid">
+        ${cfg.fields.map(f=>{
+          const val=rec[f.k]!=null?rec[f.k]:'';
+          let input;
+          if(f.related){ input=`<select data-k="related">${relatedOptions(relSel)}</select>`; }
+          else if(f.ref==='accounts'){ input=`<select data-k="${f.k}"><option value="">-- Select --</option>${accountOpts}</select>`; }
+          else if(f.opts){ input=`<select data-k="${f.k}">${f.opts.map(o=>`<option ${val===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`; }
+          else { input=`<input data-k="${f.k}" type="${f.t||'text'}" value="${esc(val)}" />`; }
+          return `<div class="field ${f.full?'full':''}"><label>${f.l}${f.req?' <span class="req">*</span>':''}</label>${input}</div>`;
+        }).join('')}
+      </div></div>
+      <div class="modal-f">
+        <button class="btn ghost" onclick="closeModal()">Cancel</button>
+        <button class="btn primary" onclick="saveForm('${type}','${id||''}')">Save</button>
+      </div>
+    </div></div>`;
+  $('#modalRoot').innerHTML=html;
+  $('#overlay').onclick=e=>{if(e.target.id==='overlay')closeModal();};
+}
+function closeModal(){ $('#modalRoot').innerHTML=''; }
+function saveForm(type,id){
+  const cfg=FORMS[type]; const coll=COLL[type];
+  const rec=id?DB[coll].find(x=>x.id===id):{id:uid(),owner:'Demo User'};
+  const inputs=$('#modalRoot').querySelectorAll('[data-k]');
+  let valid=true;
+  inputs.forEach(el=>{
+    if(el.dataset.k==='related'){
+      const [rt,ri]=(el.value||'').split(':');
+      rec.relType=rt||''; rec.relId=ri||'';
+    } else { rec[el.dataset.k]=el.value; }
+  });
+  // validate required
+  for(const f of cfg.fields){ if(f.req && !String(rec[f.k]||'').trim()){ valid=false; toast('Please fill: '+f.l); break; } }
+  if(!valid) return;
+  // numeric coercion
+  ['amount','employees','probability'].forEach(k=>{ if(rec[k]!=null && rec[k]!=='') rec[k]=Number(rec[k]); });
+  if(type==='opportunity' && !rec.stage) rec.stage=STAGES[0];
+  if(type==='lead' && !rec.status) rec.status=LEAD_STATUS[0];
+  if(type==='task'){ if(!rec.status)rec.status=TASK_STATUS[0]; if(!rec.type)rec.type=TASK_TYPES[0]; if(!rec.priority)rec.priority=PRIORITIES[1]; }
+  if(!id) DB[coll].push(rec);
+  save(); closeModal(); toast((id?'Updated ':'Created ')+cfg.title); render();
+}
+function del(coll,id,label){
+  if(!confirm('Delete this record? This cannot be undone.')) return;
+  DB[coll]=DB[coll].filter(x=>x.id!==id);
+  save(); state.detail=null; toast('Record deleted'); render();
+}
+
+/* ---------- convert lead ---------- */
+function convertLead(id){
+  const l=DB.leads.find(x=>x.id===id); if(!l) return;
+  if(!confirm(`Convert "${l.firstName} ${l.lastName}" into an Account, Contact and Opportunity?`)) return;
+  let acc=DB.accounts.find(a=>a.name.toLowerCase()===(l.company||'').toLowerCase());
+  if(!acc){ acc={id:uid(),name:l.company||'New Account',industry:'Other',phone:l.phone,website:'',employees:'',city:'',owner:l.owner}; DB.accounts.push(acc); }
+  const contact={id:uid(),firstName:l.firstName,lastName:l.lastName,title:l.title,email:l.email,phone:l.phone,accountId:acc.id,owner:l.owner};
+  DB.contacts.push(contact);
+  const opp={id:uid(),name:l.company+' - New Opportunity',accountId:acc.id,amount:0,stage:'Prospecting',closeDate:new Date(Date.now()+30*864e5).toISOString().slice(0,10),probability:10,owner:l.owner};
+  DB.opportunities.push(opp);
+  DB.leads=DB.leads.filter(x=>x.id!==id);
+  save(); toast('Lead converted ✓'); openDetail('accounts',acc.id);
+}
+
+/* ---------- global search ---------- */
+$('#globalSearch').addEventListener('input',e=>{
+  const q=e.target.value.trim().toLowerCase();
+  if(!q){ return; }
+});
+$('#globalSearch').addEventListener('keydown',e=>{
+  if(e.key!=='Enter') return;
+  const q=e.target.value.trim().toLowerCase(); if(!q) return;
+  // jump to first matching record across collections
+  const lead=DB.leads.find(l=>(l.firstName+' '+l.lastName+' '+l.company).toLowerCase().includes(q));
+  if(lead) return openDetail('leads',lead.id);
+  const acc=DB.accounts.find(a=>a.name.toLowerCase().includes(q));
+  if(acc) return openDetail('accounts',acc.id);
+  const con=DB.contacts.find(c=>(c.firstName+' '+c.lastName).toLowerCase().includes(q));
+  if(con) return openDetail('contacts',con.id);
+  const opp=DB.opportunities.find(o=>o.name.toLowerCase().includes(q));
+  if(opp) return openDetail('opportunities',opp.id);
+  toast('No match for "'+q+'"');
+});
+
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeModal(); });
+
+/* ---------- expose for inline handlers ---------- */
+Object.assign(window,{openDetail,openForm,saveForm,closeModal,del,convertLead,setStage,toggleTask,render,state});
+
+/* ============================================================ AUTH */
+const AUTH_KEY='cloudforce_auth';
+function currentUser(){ try{ return JSON.parse(localStorage.getItem(AUTH_KEY)); }catch(e){ return null; } }
+function initials(name){ return (name||'U').split(/[\s@.]+/).filter(Boolean).slice(0,2).map(s=>s[0]).join('').toUpperCase()||'U'; }
+
+function showApp(user){
+  $('#loginScreen').style.display='none';
+  $('#meAvatar').textContent=initials(user.name);
+  $('#meAvatar').title=user.name;
+  load(); render();
+}
+function doLogin(){
+  const u=$('#loginUser').value.trim(), p=$('#loginPass').value;
+  const err=$('#loginErr');
+  if(u.toLowerCase()==='admin' && p==='admin'){
+    const user={name:u,loginAt:Date.now()};
+    localStorage.setItem(AUTH_KEY,JSON.stringify(user));
+    err.innerHTML='';
+    showApp(user);
+  } else {
+    err.innerHTML='<div class="login-err">Invalid credentials. Use admin / admin.</div>';
+  }
+}
+function doLogout(){
+  localStorage.removeItem(AUTH_KEY);
+  $('#loginScreen').style.display='flex';
+  $('#loginUser').value=''; $('#loginPass').value=''; $('#loginErr').innerHTML='';
+  state.tab='Home'; state.detail=null;
+}
+$('#loginBtn').onclick=doLogin;
+$('#logoutBtn').onclick=doLogout;
+$('#loginPass').addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); });
+$('#loginUser').addEventListener('keydown',e=>{ if(e.key==='Enter') $('#loginPass').focus(); });
+
+/* ---------- boot ---------- */
+const existing=currentUser();
+if(existing){ showApp(existing); }
+else { $('#loginScreen').style.display='flex'; setTimeout(()=>$('#loginUser').focus(),100); }
+</script>
+</body>
+</html>

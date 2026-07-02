@@ -1,0 +1,58 @@
+:root {
+  color-scheme: light;
+  --brand: #0176d3;
+  --brand-hover: #014486;
+  --brand-dark: #032d60;
+  --bg: #f3f2f2;
+  --panel: #ffffff;
+  --panel-alt: #f7f9fb;
+  --border: #d8dde6;
+  --border-strong: #c9c9c9;
+  --text: #181818;
+  --muted: #5c5c5c;
+  --link: #0176d3;
+  --green: #2e844a;
+  --orange: #dd7a01;
+  --red: #ba0517;
+  --purple: #9050e9;
+  --focus: 0 0 0 2px #1b96ff33;
+  --shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+  font-family: "Salesforce Sans", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.icon {
+  display: block;
+  flex: 0 0 auto;
+}
